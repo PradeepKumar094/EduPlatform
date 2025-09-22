@@ -1,0 +1,215 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  username  String   @unique
+  password  String
+  firstName String
+  lastName  String
+  role      String   @default("STUDENT")
+  avatar    String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  createdBy String? // Admin who created this user
+
+  // Student specific fields
+  studentId     String?
+  year          String?
+  branch        String?
+  section       String?
+  rollNumber    String?
+  phoneNumber   String?
+  parentContact String?
+
+  // Teacher specific fields
+  employeeId   String?
+  department   String?
+  subjects     String? // JSON string of subjects array
+  designation  String?
+  experience   Int?
+
+  // Relations
+  enrollments     Enrollment[]
+  submissions     Submission[]
+  grades          Grade[]
+  notifications   Notification[]
+  courseTeachers  CourseTeacher[]
+  uploadedMaterials CourseMaterial[]
+
+  @@map("users")
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  title       String
+  description String?
+  thumbnail   String?
+  courseCode  String?
+  subject     String?
+  semester    String?
+  year        String?
+  branch      String?
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  courseTeachers CourseTeacher[]
+  enrollments    Enrollment[]
+  lessons        Lesson[]
+  assignments    Assignment[]
+
+  @@map("courses")
+}
+
+model CourseTeacher {
+  id          String   @id @default(cuid())
+  courseId    String
+  teacherId   String
+  createdAt   DateTime @default(now())
+
+  // Relations
+  course      Course           @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  teacher     User             @relation(fields: [teacherId], references: [id], onDelete: Cascade)
+  enrollments Enrollment[]
+  assignments Assignment[]
+  materials   CourseMaterial[]
+
+  @@unique([courseId, teacherId])
+  @@map("course_teachers")
+}
+
+model CourseMaterial {
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  fileName        String   // Stored filename
+  originalName    String   // Original filename
+  filePath        String   // Full file path
+  fileSize        Int      // File size in bytes
+  mimeType        String   // MIME type
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  courseTeacherId String
+  uploadedById    String
+  courseTeacher   CourseTeacher @relation(fields: [courseTeacherId], references: [id], onDelete: Cascade)
+  uploadedBy      User          @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+
+  @@map("course_materials")
+}
+
+model Enrollment {
+  id              String   @id @default(cuid())
+  progress        Float    @default(0)
+  enrolledAt      DateTime @default(now())
+  courseTeacherId String?  // Optional: which teacher this student is assigned under
+
+  // Relations
+  userId        String
+  courseId      String
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  course        Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseTeacher CourseTeacher? @relation(fields: [courseTeacherId], references: [id], onDelete: SetNull)
+
+  @@unique([userId, courseId])
+  @@map("enrollments")
+}
+
+model Lesson {
+  id          String   @id @default(cuid())
+  title       String
+  content     String?
+  videoUrl    String?
+  duration    Int?     // in minutes
+  order       Int
+  isPublished Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  courseId String
+  course   Course @relation(fields: [courseId], references: [id], onDelete: Cascade)
+
+  @@map("lessons")
+}
+
+model Assignment {
+  id              String   @id @default(cuid())
+  title           String
+  description     String?
+  dueDate         DateTime?
+  maxPoints       Int      @default(100)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  // Relations
+  courseId        String
+  courseTeacherId String
+  course          Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseTeacher   CourseTeacher @relation(fields: [courseTeacherId], references: [id], onDelete: Cascade)
+  submissions     Submission[]
+  grades          Grade[]
+
+  @@map("assignments")
+}
+
+model Submission {
+  id          String   @id @default(cuid())
+  content     String?
+  fileUrl     String?
+  submittedAt DateTime @default(now())
+
+  // Relations
+  assignmentId String
+  studentId    String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  grade        Grade?
+
+  @@unique([assignmentId, studentId])
+  @@map("submissions")
+}
+
+model Grade {
+  id       String  @id @default(cuid())
+  points   Int
+  feedback String?
+  gradedAt DateTime @default(now())
+
+  // Relations
+  assignmentId String
+  studentId    String
+  graderId     String
+  assignment   Assignment @relation(fields: [assignmentId], references: [id], onDelete: Cascade)
+  student      User       @relation(fields: [studentId], references: [id], onDelete: Cascade)
+  submission   Submission @relation(fields: [assignmentId, studentId], references: [assignmentId, studentId], onDelete: Cascade)
+
+  @@unique([assignmentId, studentId])
+  @@map("grades")
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  title     String
+  message   String
+  isRead    Boolean  @default(false)
+  createdAt DateTime @default(now())
+
+  // Relations
+  userId String
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("notifications")
+}
+

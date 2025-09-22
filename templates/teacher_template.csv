@@ -1,0 +1,3 @@
+username,email,firstName,lastName,role,password,department,subjects,designation,experience
+EMP001,emp001@rvr.edu,Dr. Alice,Johnson,TEACHER,alice@123,Computer Science Engineering,"Data Structures,Algorithms,Database Systems",Professor,15
+EMP002,emp002@rvr.edu,Prof. Bob,Wilson,TEACHER,bob@123,Mathematics,"Calculus,Linear Algebra,Statistics",Associate Professor,10
